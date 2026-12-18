@@ -2,50 +2,157 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>UPTIME</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="app">
-    <h1 class="logo">UPTIME</h1>
-
-    <section class="card offline" id="offline-card" hidden>
-      <p class="label">Welcome back</p>
-      <p class="info" id="offline-text"></p>
-      <p class="hint">Tap to close</p>
-    </section>
-
-    <section class="card">
-      <p class="label">Money</p>
-      <p class="money" id="money">0 $</p>
-      <p class="income" id="income">+1 $ / sec</p>
-      <p class="boost-badge" id="boost-badge" hidden></p>
-    </section>
-
-    <p class="section-title">Daily Arcade</p>
-    <section class="card arcade-card">
-      <div class="arcade-top">
-        <p class="hint" id="arcade-streak">Streak: 0d · Today: 0/6</p>
-        <div class="mode-toggle">
-          <button type="button" class="mode-btn active" id="mode-daily">Daily</button>
-          <button type="button" class="mode-btn" id="mode-practice">Practice</button>
-        </div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-dot"></span>
+        <span class="logo">UPTIME</span>
       </div>
-      <div class="arcade-tabs" id="arcade-tabs"></div>
-      <p class="reward-banner" id="arcade-reward" hidden></p>
-      <div class="arcade-stage" id="arcade-stage"></div>
-    </section>
+      <div class="topbar-stats">
+        <span class="top-money" id="top-money">0 $</span>
+        <span class="top-income" id="top-income">+1/s</span>
+      </div>
+    </header>
 
-    <p class="section-title">Upgrades</p>
-    <div class="shop" id="upgrades"></div>
-    <p class="hint empty" id="no-upgrades">No upgrades available yet. Buy more servers.</p>
+    <main class="app">
+      <section class="card offline" id="offline-card" hidden>
+        <p class="label">Welcome back</p>
+        <p class="info" id="offline-text"></p>
+        <p class="hint">Tap to close</p>
+      </section>
 
-    <p class="section-title">Shop</p>
-    <div class="shop" id="shop"></div>
+      <!-- TAB 1: OPS (HOME) -->
+      <section class="tab-view active" id="tab-ops">
+        <div class="hero-card card">
+          <div class="hero-top">
+            <div>
+              <p class="label">Balance</p>
+              <p class="money" id="money">0 $</p>
+              <p class="income" id="income">+1 $ / sec</p>
+            </div>
+            <div class="tier-pill" id="room-tier">Homelab</div>
+          </div>
+          <p class="boost-badge" id="boost-badge" hidden></p>
+        </div>
 
-    <button class="reset" id="reset-button">Reset game</button>
-  </main>
+        <section class="card ops-preview" id="server-room-stage">
+          <div class="ops-preview-head">
+            <p class="label">Live Server Room</p>
+            <p class="hint" id="ops-summary">1 unit online</p>
+          </div>
+          <p class="hint">Active animated racks, live packets, and clickable Core coming in Step 2.</p>
+        </section>
+
+        <div class="quick-grid">
+          <button type="button" class="quick-card" id="quick-arcade">
+            <span class="label">Daily Arcade</span>
+            <span class="quick-val" id="ops-arcade-val">0 / 6</span>
+            <span class="hint">Play for 2x boost</span>
+          </button>
+          <button type="button" class="quick-card" id="quick-upgrades">
+            <span class="label">Upgrades Ready</span>
+            <span class="quick-val" id="ops-upgrades-val">0</span>
+            <span class="hint">Boost your racks</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: HARDWARE (SHOP) -->
+      <section class="tab-view" id="tab-hardware">
+        <div class="view-head">
+          <h2 class="view-title">Hardware</h2>
+          <p class="hint" id="hardware-count">1 unit online</p>
+        </div>
+        <div class="shop" id="shop"></div>
+      </section>
+
+      <!-- TAB 3: UPGRADES -->
+      <section class="tab-view" id="tab-upgrades">
+        <div class="view-head">
+          <h2 class="view-title">Upgrades</h2>
+          <p class="hint" id="upgrades-count">0 owned</p>
+        </div>
+        <div class="shop" id="upgrades"></div>
+        <p class="hint empty" id="no-upgrades">No upgrades available yet. Buy more hardware to unlock them.</p>
+      </section>
+
+      <!-- TAB 4: DAILY ARCADE -->
+      <section class="tab-view" id="tab-arcade">
+        <section class="card arcade-card">
+          <div class="arcade-top">
+            <div class="arcade-title-group">
+              <button type="button" class="back-btn" id="arcade-back" hidden>← Arcade</button>
+              <h2 class="arcade-heading" id="arcade-active-title">Daily Arcade</h2>
+            </div>
+            <div class="mode-toggle">
+              <button type="button" class="mode-btn active" id="mode-daily">Daily</button>
+              <button type="button" class="mode-btn" id="mode-practice">Practice</button>
+            </div>
+          </div>
+          <p class="hint" id="arcade-streak">Streak: 0d · Today: 0/6</p>
+          <p class="reward-banner" id="arcade-reward" hidden></p>
+          <div class="arcade-stage" id="arcade-stage"></div>
+        </section>
+      </section>
+
+      <!-- TAB 5: SETTINGS -->
+      <section class="tab-view" id="tab-settings">
+        <div class="view-head">
+          <h2 class="view-title">Settings</h2>
+        </div>
+
+        <section class="card settings-card">
+          <p class="label">Accent Color</p>
+          <p class="hint">Changes the glow and highlight color across the whole app.</p>
+          <div class="swatch-row" id="accent-swatches"></div>
+        </section>
+
+        <section class="card settings-card">
+          <p class="label">Save Backup</p>
+          <p class="hint">Copy your save to move progress between PC and phone.</p>
+          <div class="settings-actions">
+            <button type="button" class="secondary-btn subtle-btn" id="export-save">Export Save</button>
+            <button type="button" class="secondary-btn subtle-btn" id="import-save">Import Save</button>
+          </div>
+        </section>
+
+        <section class="card settings-card danger-card">
+          <p class="label">Danger Zone</p>
+          <button type="button" class="reset" id="reset-button">Reset Game Progress</button>
+        </section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn active" data-tab="ops">
+        <span class="nav-icon">◈</span>
+        <span class="nav-label">Ops</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="hardware">
+        <span class="nav-icon">▦</span>
+        <span class="nav-label">Hardware</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="upgrades">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">Upgrades</span>
+        <span class="nav-badge" id="badge-upgrades" hidden>0</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="arcade">
+        <span class="nav-icon">❖</span>
+        <span class="nav-label">Arcade</span>
+        <span class="nav-badge" id="badge-arcade" hidden>6</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-icon">⚙</span>
+        <span class="nav-label">Settings</span>
+      </button>
+    </nav>
+  </div>
 
   <script src="daily.js"></script>
   <script src="games/wordle.js"></script>

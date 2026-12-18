@@ -1,16 +1,16 @@
 // Daily Arcade Engine: manages all 6 daily mini-games, date seeds, streaks, and Practice mode.
 const DailyArcade = (function () {
   const GAME_ORDER = [
-    { id: "wordle",      name: "Wordle",      tag: "Words" },
-    { id: "nerdle",      name: "Nerdle",      tag: "Math" },
-    { id: "chess",       name: "Checkmate",   tag: "Chess" },
-    { id: "codebreaker", name: "Codebreaker", tag: "Logic" },
-    { id: "minesweeper", name: "Minesweeper", tag: "Grid" },
-    { id: "lightsout",   name: "Lights Out",  tag: "Pattern" }
+    { id: "wordle",      name: "Wordle",      tag: "5-letter word",   icon: "W" },
+    { id: "nerdle",      name: "Nerdle",      tag: "Math equation",   icon: "=" },
+    { id: "chess",       name: "Checkmate",   tag: "Mate in 1",       icon: "♔" },
+    { id: "codebreaker", name: "Codebreaker", tag: "4-color code",    icon: "●" },
+    { id: "minesweeper", name: "Minesweeper", tag: "8x8 minefield",   icon: "⚑" },
+    { id: "lightsout",   name: "Lights Out",  tag: "5x5 light grid",  icon: "✦" }
   ];
 
   const registeredGames = {};
-  let activeGameId = "wordle";
+  let activeGameId = null; // null = Arcade Hub grid
   let activeMode = "daily"; // "daily" or "practice"
   let activeCleanup = null;
   let hostCallbacks = null;
@@ -108,40 +108,25 @@ const DailyArcade = (function () {
     return wins;
   }
 
-  function renderTabs() {
-    const tabsEl = document.getElementById("arcade-tabs");
-    if (!tabsEl || !hostCallbacks) return;
+  function getTodaySummary(dailyState) {
+    const synced = syncToday(dailyState);
+    return {
+      wins: countTodayWins(synced),
+      total: GAME_ORDER.length,
+      streak: synced.streak
+    };
+  }
 
+  function renderHeader() {
+    if (!hostCallbacks) return;
     const dailyState = syncToday(hostCallbacks.getDailyState());
-    tabsEl.innerHTML = "";
+    const winsToday = countTodayWins(dailyState);
 
-    for (const meta of GAME_ORDER) {
-      const btn = document.createElement("button");
-      const isReady = Boolean(registeredGames[meta.id]);
-      const status = dailyState.completed[meta.id];
-
-      let badge = "";
-      if (!isReady) {
-        badge = " · Soon";
-      } else if (status === "won") {
-        badge = " ✓";
-      } else if (status === "lost") {
-        badge = " ✕";
-      }
-
-      btn.className = "arcade-tab" +
-        (meta.id === activeGameId ? " active" : "") +
-        (status === "won" ? " won" : "") +
-        (!isReady ? " soon" : "");
-      btn.textContent = meta.name + badge;
-      btn.addEventListener("click", function () {
-        activeGameId = meta.id;
-        renderArcade();
-      });
-      tabsEl.appendChild(btn);
+    const streakEl = document.getElementById("arcade-streak");
+    if (streakEl) {
+      streakEl.textContent = "Streak: " + dailyState.streak + "d · Today: " + winsToday + "/" + GAME_ORDER.length;
     }
 
-    // Update mode toggle buttons
     const dailyBtn = document.getElementById("mode-daily");
     const practiceBtn = document.getElementById("mode-practice");
     if (dailyBtn && practiceBtn) {
@@ -149,12 +134,50 @@ const DailyArcade = (function () {
       practiceBtn.className = "mode-btn" + (activeMode === "practice" ? " active" : "");
     }
 
-    // Update header stats
-    const streakEl = document.getElementById("arcade-streak");
-    if (streakEl) {
-      const winsToday = countTodayWins(dailyState);
-      streakEl.textContent = "Streak: " + dailyState.streak + "d · Today: " + winsToday + "/" + GAME_ORDER.length;
+    const backBtn = document.getElementById("arcade-back");
+    const titleEl = document.getElementById("arcade-active-title");
+    if (backBtn && titleEl) {
+      if (activeGameId) {
+        const meta = GAME_ORDER.find(function (g) { return g.id === activeGameId; });
+        backBtn.hidden = false;
+        titleEl.textContent = meta ? meta.name : activeGameId;
+      } else {
+        backBtn.hidden = true;
+        titleEl.textContent = "Daily Arcade";
+      }
     }
+  }
+
+  function renderHub(stage) {
+    const dailyState = syncToday(hostCallbacks.getDailyState());
+    const grid = document.createElement("div");
+    grid.className = "arcade-hub-grid";
+
+    for (const meta of GAME_ORDER) {
+      const status = dailyState.completed[meta.id];
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "arcade-hub-card" + (status === "won" ? " won" : status === "lost" ? " lost" : "");
+
+      const statusText = status === "won" ? "Done ✓" : status === "lost" ? "Ended" : "Play";
+      const statusCls = status === "won" ? "pill-won" : status === "lost" ? "pill-lost" : "pill-play";
+
+      card.innerHTML =
+        '<div class="hub-top">' +
+          '<span class="hub-icon">' + meta.icon + '</span>' +
+          '<span class="hub-pill ' + statusCls + '">' + statusText + '</span>' +
+        '</div>' +
+        '<p class="hub-name">' + meta.name + '</p>' +
+        '<p class="hub-tag">' + meta.tag + '</p>';
+
+      card.addEventListener("click", function () {
+        activeGameId = meta.id;
+        renderArcade();
+      });
+      grid.appendChild(card);
+    }
+
+    stage.appendChild(grid);
   }
 
   function renderArcade() {
@@ -165,20 +188,20 @@ const DailyArcade = (function () {
       activeCleanup = null;
     }
 
-    renderTabs();
+    renderHeader();
 
     const stage = document.getElementById("arcade-stage");
     if (!stage) return;
     stage.innerHTML = "";
 
+    if (!activeGameId) {
+      renderHub(stage);
+      return;
+    }
+
     const gameDef = registeredGames[activeGameId];
     if (!gameDef) {
-      const meta = GAME_ORDER.find(function (g) { return g.id === activeGameId; });
-      stage.innerHTML =
-        '<div class="arcade-placeholder">' +
-          '<p class="item-name">' + (meta ? meta.name : activeGameId) + '</p>' +
-          '<p class="hint">Coming next. Pick Wordle to play today\'s challenge right now.</p>' +
-        '</div>';
+      renderHub(stage);
       return;
     }
 
@@ -230,7 +253,7 @@ const DailyArcade = (function () {
             } else {
               hostCallbacks.save();
             }
-            renderTabs();
+            renderHeader();
           }
         } else if (result.won) {
           hostCallbacks.onPracticeWin({ gameId: activeGameId });
@@ -248,8 +271,20 @@ const DailyArcade = (function () {
     }
   }
 
+  function closeGame() {
+    if (activeGameId !== null) {
+      activeGameId = null;
+      renderArcade();
+    }
+  }
+
   function init(callbacks) {
     hostCallbacks = callbacks;
+
+    const backBtn = document.getElementById("arcade-back");
+    if (backBtn) {
+      backBtn.addEventListener("click", closeGame);
+    }
 
     const dailyBtn = document.getElementById("mode-daily");
     const practiceBtn = document.getElementById("mode-practice");
@@ -282,8 +317,10 @@ const DailyArcade = (function () {
     createDefaultState: createDefaultState,
     syncToday: syncToday,
     getStreakMultiplier: getStreakMultiplier,
+    getTodaySummary: getTodaySummary,
     registerGame: registerGame,
     init: init,
+    closeGame: closeGame,
     renderArcade: renderArcade
   };
 })();

@@ -40,6 +40,16 @@ const costGrowth = 1.15;
 // Offline earnings are paid for 8 hours max
 const maxOfflineSeconds = 8 * 60 * 60;
 
+// Accent color presets (Amber Gold default, saved in game.accent)
+const ACCENT_THEMES = [
+  { id: "amber",   name: "Amber Gold",   hex: "#f59e0b", onAccent: "#09090b" },
+  { id: "orange",  name: "Solar Orange", hex: "#f97316", onAccent: "#09090b" },
+  { id: "cyan",    name: "Electric Cyan",hex: "#06b6d4", onAccent: "#09090b" },
+  { id: "emerald", name: "Emerald",      hex: "#10b981", onAccent: "#09090b" },
+  { id: "crimson", name: "Crimson",      hex: "#ef4444", onAccent: "#ffffff" },
+  { id: "white",   name: "Titanium",     hex: "#e4e4e7", onAccent: "#09090b" }
+];
+
 // All numbers of the game in one place
 let game = {
   money: 0,
@@ -47,12 +57,23 @@ let game = {
   upgrades: [],
   boostUntil: 0,
   daily: DailyArcade.createDefaultState(),
+  accent: "amber",
   lastSaved: Date.now()
 };
 
 // Elements from index.html
 const moneyText = document.getElementById("money");
 const incomeText = document.getElementById("income");
+const topMoneyText = document.getElementById("top-money");
+const topIncomeText = document.getElementById("top-income");
+const roomTierText = document.getElementById("room-tier");
+const opsSummaryText = document.getElementById("ops-summary");
+const hardwareCountText = document.getElementById("hardware-count");
+const upgradesCountText = document.getElementById("upgrades-count");
+const opsArcadeVal = document.getElementById("ops-arcade-val");
+const opsUpgradesVal = document.getElementById("ops-upgrades-val");
+const badgeUpgrades = document.getElementById("badge-upgrades");
+const badgeArcade = document.getElementById("badge-arcade");
 const boostBadge = document.getElementById("boost-badge");
 const rewardBanner = document.getElementById("arcade-reward");
 const shop = document.getElementById("shop");
@@ -61,6 +82,11 @@ const noUpgradesText = document.getElementById("no-upgrades");
 const offlineCard = document.getElementById("offline-card");
 const offlineText = document.getElementById("offline-text");
 const resetButton = document.getElementById("reset-button");
+const accentSwatches = document.getElementById("accent-swatches");
+const exportSaveBtn = document.getElementById("export-save");
+const importSaveBtn = document.getElementById("import-save");
+
+let activeTab = "ops";
 
 // Makes big numbers readable: 1500 -> 1.50K, 2000000 -> 2.00M
 function formatNumber(number) {
@@ -169,6 +195,82 @@ function isUnlocked(index) {
   return index === 0 || getOwned(servers[index - 1]) > 0;
 }
 
+function getTotalUnits() {
+  let total = 0;
+  for (const server of servers) {
+    total = total + getOwned(server);
+  }
+  return total;
+}
+
+function getRoomTier() {
+  if (getOwned(servers[7]) > 0) return "Quantum Core";
+  if (getOwned(servers[6]) > 0) return "Data Center";
+  if (getOwned(servers[5]) > 0) return "Server Room";
+  if (getOwned(servers[3]) > 0 || getOwned(servers[4]) > 0) return "Rack Cluster";
+  if (getOwned(servers[2]) > 0) return "Lab Tower";
+  return "Homelab";
+}
+
+function applyAccent(themeId) {
+  const theme = ACCENT_THEMES.find(function (t) { return t.id === themeId; }) || ACCENT_THEMES[0];
+  game.accent = theme.id;
+  if (document.documentElement && document.documentElement.style) {
+    document.documentElement.style.setProperty("--accent", theme.hex);
+    document.documentElement.style.setProperty("--on-accent", theme.onAccent);
+  }
+  renderSwatches();
+}
+
+function renderSwatches() {
+  if (!accentSwatches) return;
+  accentSwatches.innerHTML = "";
+  for (const theme of ACCENT_THEMES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch-btn" + (game.accent === theme.id ? " active" : "");
+    btn.innerHTML =
+      '<span class="swatch-dot" style="background:' + theme.hex + '"></span>' +
+      '<span>' + theme.name + '</span>';
+    btn.addEventListener("click", function () {
+      applyAccent(theme.id);
+      saveGame();
+    });
+    accentSwatches.appendChild(btn);
+  }
+}
+
+function switchTab(tabId) {
+  if (activeTab === "arcade" && tabId !== "arcade") {
+    DailyArcade.closeGame();
+  }
+  activeTab = tabId;
+
+  const views = document.querySelectorAll ? document.querySelectorAll(".tab-view") : [];
+  for (const v of views) {
+    v.className = "tab-view" + (v.id === "tab-" + tabId ? " active" : "");
+  }
+
+  const navBtns = document.querySelectorAll ? document.querySelectorAll(".nav-btn") : [];
+  for (const b of navBtns) {
+    b.className = "nav-btn" + (b.dataset && b.dataset.tab === tabId ? " active" : "");
+  }
+}
+
+// Simple vector icon per server type
+function getServerIconSvg(id) {
+  if (id === "pi") {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="8" cy="10" r="1" fill="currentColor"/><rect x="11" y="9" width="6" height="6" rx="1"/></svg>';
+  }
+  if (id === "office" || id === "tower") {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="10" x2="15" y2="10"/><circle cx="12" cy="16.5" r="1.2" fill="currentColor"/></svg>';
+  }
+  if (id === "rack" || id === "blade") {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1.2"/><rect x="3" y="10" width="18" height="5" rx="1.2"/><rect x="3" y="16" width="18" height="4" rx="1.2"/><circle cx="6.5" cy="6.5" r="0.8" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.8" fill="currentColor"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
 // Builds one card per server in the shop
 function createShop() {
   for (let i = 0; i < servers.length; i++) {
@@ -178,6 +280,7 @@ function createShop() {
     card.className = "card shop-item";
     card.id = "card-" + server.id;
     card.innerHTML =
+      '<div class="item-icon">' + getServerIconSvg(server.id) + '</div>' +
       '<div class="shop-text">' +
         '<p class="item-name">' + server.name + '</p>' +
         '<p class="item-info" id="info-' + server.id + '"></p>' +
@@ -226,8 +329,18 @@ function buyUpgrade(upgrade) {
 
 // Shows the current numbers on the screen
 function updateScreen() {
+  const inc = getIncome();
   moneyText.textContent = formatNumber(game.money) + " $";
-  incomeText.textContent = "+" + formatNumber(getIncome()) + " $ / sec";
+  incomeText.textContent = "+" + formatNumber(inc) + " $ / sec";
+  if (topMoneyText) topMoneyText.textContent = formatNumber(game.money) + " $";
+  if (topIncomeText) topIncomeText.textContent = "+" + formatNumber(inc) + "/s";
+  if (roomTierText) roomTierText.textContent = getRoomTier();
+
+  const units = getTotalUnits();
+  const unitLabel = units + (units === 1 ? " unit online" : " units online");
+  if (opsSummaryText) opsSummaryText.textContent = unitLabel;
+  if (hardwareCountText) hardwareCountText.textContent = unitLabel;
+  if (upgradesCountText) upgradesCountText.textContent = game.upgrades.length + " / " + upgrades.length + " owned";
 
   if (boostBadge) {
     const remainingMs = (game.boostUntil || 0) - Date.now();
@@ -254,15 +367,33 @@ function updateScreen() {
   }
 
   let availableCount = 0;
+  let affordableUpgrades = 0;
   for (const upgrade of upgrades) {
     const available = isUpgradeAvailable(upgrade);
     document.getElementById("card-" + upgrade.id).hidden = !available;
     document.getElementById("buy-" + upgrade.id).disabled = game.money < upgrade.cost;
     if (available) {
       availableCount = availableCount + 1;
+      if (game.money >= upgrade.cost) {
+        affordableUpgrades = affordableUpgrades + 1;
+      }
     }
   }
   noUpgradesText.hidden = availableCount > 0;
+
+  if (opsUpgradesVal) opsUpgradesVal.textContent = String(availableCount);
+  if (badgeUpgrades) {
+    badgeUpgrades.textContent = String(affordableUpgrades);
+    badgeUpgrades.hidden = affordableUpgrades === 0;
+  }
+
+  const dailySummary = DailyArcade.getTodaySummary(game.daily);
+  const remainingDailies = dailySummary.total - dailySummary.wins;
+  if (opsArcadeVal) opsArcadeVal.textContent = dailySummary.wins + " / " + dailySummary.total;
+  if (badgeArcade) {
+    badgeArcade.textContent = String(remainingDailies);
+    badgeArcade.hidden = remainingDailies === 0;
+  }
 }
 
 // Buys one server if you have enough money
@@ -296,6 +427,9 @@ function loadGame() {
     }
     if (game.boostUntil === undefined) {
       game.boostUntil = 0;
+    }
+    if (!game.accent) {
+      game.accent = "amber";
     }
     game.daily = DailyArcade.syncToday(game.daily);
 
@@ -340,6 +474,48 @@ offlineCard.addEventListener("click", function () {
 createShop();
 createUpgrades();
 loadGame();
+applyAccent(game.accent);
+
+// Wire bottom navigation & quick cards
+const navButtons = document.querySelectorAll ? document.querySelectorAll(".nav-btn") : [];
+for (const btn of navButtons) {
+  btn.addEventListener("click", function () {
+    switchTab(btn.dataset.tab);
+  });
+}
+const quickArcade = document.getElementById("quick-arcade");
+if (quickArcade) {
+  quickArcade.addEventListener("click", function () { switchTab("arcade"); });
+}
+const quickUpgrades = document.getElementById("quick-upgrades");
+if (quickUpgrades) {
+  quickUpgrades.addEventListener("click", function () { switchTab("upgrades"); });
+}
+
+if (exportSaveBtn) {
+  exportSaveBtn.addEventListener("click", function () {
+    saveGame();
+    const raw = localStorage.getItem("uptime-save-v3") || "";
+    prompt("Copy your save code:", raw);
+  });
+}
+if (importSaveBtn) {
+  importSaveBtn.addEventListener("click", function () {
+    const raw = prompt("Paste your saved JSON code:");
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.money !== "number" || !parsed.owned) {
+        alert("That doesn't look like a valid UPTIME save.");
+        return;
+      }
+      localStorage.setItem("uptime-save-v3", JSON.stringify(parsed));
+      location.reload();
+    } catch (e) {
+      alert("Invalid JSON save code.");
+    }
+  });
+}
 
 DailyArcade.init({
   getDailyState: function () {
