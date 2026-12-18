@@ -19,6 +19,7 @@ const ServerRoom3D = (function () {
   let movedDistance = 0;
   let lastX = 0;
   let lastY = 0;
+  let velYaw = 0;
   let autoSpin = true;
 
   // Live 3D particles & floating tap labels
@@ -239,14 +240,19 @@ const ServerRoom3D = (function () {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Smooth camera damping
+    // Smooth camera damping + flick inertia for effortless 360° orbit
     time += 0.016;
-    if (autoSpin && !isDragging) {
+    if (isDragging) {
+      velYaw *= 0.85;
+    } else if (Math.abs(velYaw) > 0.0004) {
+      targetYaw += velYaw;
+      velYaw *= 0.93;
+    } else if (autoSpin) {
       targetYaw += 0.0022;
     }
-    yaw += (targetYaw - yaw) * 0.12;
-    pitch += (targetPitch - pitch) * 0.12;
-    distance += (targetDistance - distance) * 0.12;
+    yaw += (targetYaw - yaw) * 0.16;
+    pitch += (targetPitch - pitch) * 0.16;
+    distance += (targetDistance - distance) * 0.14;
 
     if (callbacks && callbacks.getOwnedMap) {
       syncUnits(callbacks.getOwnedMap());
@@ -444,6 +450,7 @@ const ServerRoom3D = (function () {
     function onDown(x, y) {
       isDragging = true;
       autoSpin = false;
+      velYaw = 0;
       movedDistance = 0;
       lastX = x;
       lastY = y;
@@ -454,8 +461,10 @@ const ServerRoom3D = (function () {
       const dx = x - lastX;
       const dy = y - lastY;
       movedDistance += Math.abs(dx) + Math.abs(dy);
-      targetYaw += dx * 0.009;
-      targetPitch = Math.max(0.15, Math.min(1.25, targetPitch + dy * 0.008));
+      const stepYaw = dx * 0.014;
+      targetYaw += stepYaw;
+      velYaw = stepYaw * 0.65;
+      targetPitch = Math.max(0.08, Math.min(1.48, targetPitch + dy * 0.01));
       lastX = x;
       lastY = y;
     }
@@ -470,31 +479,35 @@ const ServerRoom3D = (function () {
       }
     }
 
-    canvas.addEventListener("mousedown", function (e) { onDown(e.clientX, e.clientY); });
+    canvas.addEventListener("mousedown", function (e) {
+      e.preventDefault();
+      onDown(e.clientX, e.clientY);
+    });
     window.addEventListener("mousemove", function (e) { onMove(e.clientX, e.clientY); });
     window.addEventListener("mouseup", function (e) { onUp(e.clientX, e.clientY); });
 
     canvas.addEventListener("touchstart", function (e) {
       if (e.touches.length === 1) {
+        e.preventDefault();
         onDown(e.touches[0].clientX, e.touches[0].clientY);
       }
-    }, { passive: true });
+    }, { passive: false });
 
-    canvas.addEventListener("touchmove", function (e) {
+    window.addEventListener("touchmove", function (e) {
       if (e.touches.length === 1 && isDragging) {
         e.preventDefault();
         onMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false });
 
-    canvas.addEventListener("touchend", function (e) {
+    window.addEventListener("touchend", function (e) {
       const t = e.changedTouches[0];
       if (t) onUp(t.clientX, t.clientY);
     });
 
     canvas.addEventListener("wheel", function (e) {
       e.preventDefault();
-      targetDistance = Math.max(6.5, Math.min(18, targetDistance + e.deltaY * 0.008));
+      targetDistance = Math.max(5.5, Math.min(20, targetDistance + e.deltaY * 0.008));
     }, { passive: false });
   }
 
@@ -510,7 +523,7 @@ const ServerRoom3D = (function () {
   }
 
   function zoomBy(delta) {
-    targetDistance = Math.max(6.5, Math.min(18, targetDistance + delta));
+    targetDistance = Math.max(5.5, Math.min(20, targetDistance + delta));
   }
 
   function resetCamera() {
