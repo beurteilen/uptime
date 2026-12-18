@@ -40,14 +40,13 @@ const costGrowth = 1.15;
 // Offline earnings are paid for 8 hours max
 const maxOfflineSeconds = 8 * 60 * 60;
 
-// Accent color presets (Amber Gold default, saved in game.accent)
+// Minimal LED status accent presets (clean monochrome + Ice Blue default)
 const ACCENT_THEMES = [
-  { id: "amber",   name: "Amber Gold",   hex: "#f59e0b", onAccent: "#09090b" },
-  { id: "orange",  name: "Solar Orange", hex: "#f97316", onAccent: "#09090b" },
-  { id: "cyan",    name: "Electric Cyan",hex: "#06b6d4", onAccent: "#09090b" },
-  { id: "emerald", name: "Emerald",      hex: "#10b981", onAccent: "#09090b" },
-  { id: "crimson", name: "Crimson",      hex: "#ef4444", onAccent: "#ffffff" },
-  { id: "white",   name: "Titanium",     hex: "#e4e4e7", onAccent: "#09090b" }
+  { id: "ice",     name: "Ice Blue",    hex: "#38bdf8", onAccent: "#050506" },
+  { id: "emerald", name: "Emerald LED", hex: "#10b981", onAccent: "#050506" },
+  { id: "white",   name: "Pure White",  hex: "#f4f4f5", onAccent: "#050506" },
+  { id: "amber",   name: "Amber LED",   hex: "#f59e0b", onAccent: "#050506" },
+  { id: "crimson", name: "Red Alert",   hex: "#ef4444", onAccent: "#ffffff" }
 ];
 
 // All numbers of the game in one place
@@ -57,7 +56,7 @@ let game = {
   upgrades: [],
   boostUntil: 0,
   daily: DailyArcade.createDefaultState(),
-  accent: "amber",
+  accent: "ice",
   lastSaved: Date.now()
 };
 
@@ -257,30 +256,16 @@ function switchTab(tabId) {
   }
 }
 
-// Simple vector icon per server type
-function getServerIconSvg(id) {
-  if (id === "pi") {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="8" cy="10" r="1" fill="currentColor"/><rect x="11" y="9" width="6" height="6" rx="1"/></svg>';
-  }
-  if (id === "office" || id === "tower") {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="10" x2="15" y2="10"/><circle cx="12" cy="16.5" r="1.2" fill="currentColor"/></svg>';
-  }
-  if (id === "rack" || id === "blade") {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1.2"/><rect x="3" y="10" width="18" height="5" rx="1.2"/><rect x="3" y="16" width="18" height="4" rx="1.2"/><circle cx="6.5" cy="6.5" r="0.8" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.8" fill="currentColor"/></svg>';
-  }
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/><circle cx="12" cy="12" r="3"/></svg>';
-}
-
-// Builds one card per server in the shop
+// Builds one card per server in the shop using real 3D studio renders
 function createShop() {
   for (let i = 0; i < servers.length; i++) {
     const server = servers[i];
 
     const card = document.createElement("section");
-    card.className = "card shop-item";
+    card.className = "shop-item";
     card.id = "card-" + server.id;
     card.innerHTML =
-      '<div class="item-icon">' + getServerIconSvg(server.id) + '</div>' +
+      '<img class="hw-thumb" src="assets/' + server.id + '.jpg" alt="' + server.name + '">' +
       '<div class="shop-text">' +
         '<p class="item-name">' + server.name + '</p>' +
         '<p class="item-info" id="info-' + server.id + '"></p>' +
@@ -300,7 +285,7 @@ function createShop() {
 function createUpgrades() {
   for (const upgrade of upgrades) {
     const card = document.createElement("section");
-    card.className = "card shop-item upgrade";
+    card.className = "shop-item upgrade";
     card.id = "card-" + upgrade.id;
     card.innerHTML =
       '<div class="shop-text">' +
@@ -428,8 +413,8 @@ function loadGame() {
     if (game.boostUntil === undefined) {
       game.boostUntil = 0;
     }
-    if (!game.accent) {
-      game.accent = "amber";
+    if (!game.accent || game.accent === "amber") {
+      game.accent = "ice";
     }
     game.daily = DailyArcade.syncToday(game.daily);
 
@@ -475,6 +460,26 @@ createShop();
 createUpgrades();
 loadGame();
 applyAccent(game.accent);
+
+// Start interactive 3D Server Room
+if (typeof ServerRoom3D !== "undefined") {
+  ServerRoom3D.init("room-canvas", {
+    getOwnedMap: function () { return game.owned; },
+    onTap: function () {
+      const clickGain = Math.max(1, Math.ceil(getIncome() * 0.5));
+      game.money = game.money + clickGain;
+      updateScreen();
+      return "+" + formatNumber(clickGain) + " $";
+    }
+  });
+
+  const camIn = document.getElementById("cam-in");
+  const camOut = document.getElementById("cam-out");
+  const camReset = document.getElementById("cam-reset");
+  if (camIn) camIn.addEventListener("click", function () { ServerRoom3D.zoomBy(-1.8); });
+  if (camOut) camOut.addEventListener("click", function () { ServerRoom3D.zoomBy(1.8); });
+  if (camReset) camReset.addEventListener("click", function () { ServerRoom3D.resetCamera(); });
+}
 
 // Wire bottom navigation & quick cards
 const navButtons = document.querySelectorAll ? document.querySelectorAll(".nav-btn") : [];
