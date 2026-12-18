@@ -20,7 +20,9 @@
 }
 
 body {
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 20px 20px;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
@@ -124,6 +126,12 @@ body {
 
 .tab-view.active {
   display: flex;
+  animation: tabIn 0.2s ease-out;
+}
+
+@keyframes tabIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .view-head {
@@ -509,7 +517,8 @@ button:disabled {
   letter-spacing: 1.5px;
 }
 
-.back-btn {
+.back-btn,
+.help-btn {
   width: auto;
   padding: 5px 9px;
   font-family: var(--mono);
@@ -518,6 +527,27 @@ button:disabled {
   background: var(--panel-alt);
   border: 1px solid var(--border-strong);
   color: var(--text);
+}
+
+.help-btn:hover,
+.back-btn:hover {
+  border-color: var(--text);
+}
+
+.help-btn[hidden],
+.help-box[hidden] {
+  display: none;
+}
+
+.help-box {
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #0b0d12;
+  border: 1px solid var(--accent);
+  color: #e4e4e7;
+  font-size: 12px;
+  line-height: 1.5;
+  animation: tabIn 0.18s ease-out;
 }
 
 .mode-toggle {
@@ -544,31 +574,51 @@ button:disabled {
 }
 
 .arcade-hub-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .arcade-hub-card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 4px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 6px;
   background: var(--panel-alt);
   border: 1px solid var(--border);
   color: var(--text);
   text-align: left;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .arcade-hub-card:hover {
   border-color: var(--border-strong);
-  background: #1c1c22;
+  background: #1a1a21;
+  transform: translateY(-1px);
 }
 
 .arcade-hub-card.won {
   border-color: var(--green);
+}
+
+.hub-art {
+  width: 80px;
+  height: 80px;
+  border-radius: 4px;
+  background: #050506;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}
+
+.hub-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .hub-top {
@@ -576,6 +626,15 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.hub-reward {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.6px;
 }
 
 .hub-icon {
@@ -696,9 +755,32 @@ button:disabled {
 }
 
 .wordle-tile.filled  { border-color: #71717a; }
+.wordle-tile.pop     { animation: tilePop 0.12s ease-out; }
+.wordle-tile.flip    { animation: tileFlip 0.42s ease-in-out both; }
+.wordle-row.shake    { animation: rowShake 0.35s ease-in-out; }
 .wordle-tile.correct { background: #15803d; border-color: #16a34a; color: white; }
 .wordle-tile.present { background: #a16207; border-color: #ca8a04; color: white; }
 .wordle-tile.absent  { background: #27272a; border-color: #27272a; color: #a1a1aa; }
+
+@keyframes tilePop {
+  0%   { transform: scale(0.86); }
+  60%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tileFlip {
+  0%   { transform: rotateX(0deg); }
+  50%  { transform: rotateX(90deg); }
+  100% { transform: rotateX(0deg); }
+}
+
+@keyframes rowShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
 
 .wordle-keyboard { display: flex; flex-direction: column; gap: 5px; }
 .kb-row { display: flex; justify-content: center; gap: 4px; }
@@ -905,12 +987,17 @@ button:disabled {
   border-radius: 4px;
   background: #141418;
   border: 1px solid var(--border-strong);
-  transition: background 0.12s, border-color 0.12s;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lo-cell:active {
+  transform: scale(0.92);
 }
 
 .lo-cell.lit {
   background: var(--accent);
   border-color: #ffffff;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
 }
 
 .lo-cell.hint-sq { box-shadow: inset 0 0 0 3px #facc15; }

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#161922"/>
+      <stop offset="100%" stop-color="#050506"/>
+    </radialGradient>
+    <linearGradient id="darkKey" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2e313a"/>
+      <stop offset="100%" stop-color="#14151a"/>
+    </linearGradient>
+    <linearGradient id="greenKey" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <linearGradient id="amberKey" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#bg)"/>
+  <!-- Back row tiles -->
+  <g transform="translate(22, 26)">
+    <rect x="0" y="4" width="34" height="34" rx="5" fill="#09090b"/>
+    <rect x="0" y="0" width="34" height="34" rx="5" fill="url(#darkKey)" stroke="#3f4452" stroke-width="1.2"/>
+    <text x="17" y="23" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace,Consolas,monospace" font-size="18" font-weight="800">C</text>
+
+    <rect x="41" y="4" width="34" height="34" rx="5" fill="#09090b"/>
+    <rect x="41" y="0" width="34" height="34" rx="5" fill="url(#amberKey)" stroke="#fde047" stroke-width="1.2"/>
+    <text x="58" y="23" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Consolas,monospace" font-size="18" font-weight="800">R</text>
+
+    <rect x="82" y="4" width="34" height="34" rx="5" fill="#09090b"/>
+    <rect x="82" y="0" width="34" height="34" rx="5" fill="url(#darkKey)" stroke="#3f4452" stroke-width="1.2"/>
+    <text x="99" y="23" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace,Consolas,monospace" font-size="18" font-weight="800">A</text>
+  </g>
+  <!-- Front glowing solved row -->
+  <g transform="translate(18, 74)">
+    <rect x="0" y="6" width="38" height="38" rx="6" fill="#052e16"/>
+    <rect x="0" y="0" width="38" height="38" rx="6" fill="url(#greenKey)" stroke="#4ade80" stroke-width="1.4"/>
+    <text x="19" y="26" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Consolas,monospace" font-size="21" font-weight="800">W</text>
+
+    <rect x="43" y="6" width="38" height="38" rx="6" fill="#09090b"/>
+    <rect x="43" y="0" width="38" height="38" rx="6" fill="url(#darkKey)" stroke="#525868" stroke-width="1.4"/>
+    <text x="62" y="26" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace,Consolas,monospace" font-size="21" font-weight="800">O</text>
+
+    <rect x="86" y="6" width="38" height="38" rx="6" fill="#052e16"/>
+    <rect x="86" y="0" width="38" height="38" rx="6" fill="url(#greenKey)" stroke="#4ade80" stroke-width="1.4"/>
+    <text x="105" y="26" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Consolas,monospace" font-size="21" font-weight="800">R</text>
+  </g>
+</svg>

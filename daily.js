@@ -1,17 +1,60 @@
 // Daily Arcade Engine: manages all 6 daily mini-games, date seeds, streaks, and Practice mode.
 const DailyArcade = (function () {
   const GAME_ORDER = [
-    { id: "wordle",      name: "Wordle",      tag: "5-letter word",   icon: "W" },
-    { id: "nerdle",      name: "Nerdle",      tag: "Math equation",   icon: "=" },
-    { id: "chess",       name: "Checkmate",   tag: "Mate in 1",       icon: "♔" },
-    { id: "codebreaker", name: "Codebreaker", tag: "4-color code",    icon: "●" },
-    { id: "minesweeper", name: "Minesweeper", tag: "8x8 minefield",   icon: "⚑" },
-    { id: "lightsout",   name: "Lights Out",  tag: "5x5 light grid",  icon: "✦" }
+    {
+      id: "wordle",
+      name: "Wordle",
+      art: "assets/arcade-wordle.svg",
+      tag: "Guess the hidden 5-letter English word in 6 tries.",
+      reward: "+30m Boost",
+      help: "Type any real 5-letter English word and press ENTER. Green = right letter in the right spot. Yellow = letter is in the word, wrong spot. Gray = not in the word."
+    },
+    {
+      id: "nerdle",
+      name: "Nerdle",
+      art: "assets/arcade-nerdle.svg",
+      tag: "Crack the 8-character math equation in 6 tries.",
+      reward: "+30m Boost",
+      help: "Enter a valid 8-character equation like 12+35=47. Multiplication (*) and division (/) run before + and -. Green = exact match, Yellow = wrong spot, Gray = not used."
+    },
+    {
+      id: "chess",
+      name: "Checkmate",
+      art: "assets/arcade-chess.svg",
+      tag: "White to move. Find the single winning Mate in 1.",
+      reward: "+30m Boost",
+      help: "Tap any White piece to highlight its legal target squares, then tap the square that puts the Black King in checkmate (3 tries). Use Hint to highlight the right piece."
+    },
+    {
+      id: "codebreaker",
+      name: "Codebreaker",
+      art: "assets/arcade-codebreaker.svg",
+      tag: "Deduce the secret 4-color sequence in 8 tries.",
+      reward: "+30m Boost",
+      help: "Pick 4 colors (duplicates allowed) and hit Submit. Green pin = right color in the right slot. Yellow pin = right color in the wrong slot. Use keys 1-6 on PC."
+    },
+    {
+      id: "minesweeper",
+      name: "Minesweeper",
+      art: "assets/arcade-minesweeper.jpg",
+      tag: "Clear all 54 safe tiles on the 8x8 minefield.",
+      reward: "+30m Boost",
+      help: "Your first tap is always safe. Numbers show how many of the 8 surrounding tiles hold mines. Use Flag mode (or right-click on PC) to mark mines. Tap a solved number to open its neighbors."
+    },
+    {
+      id: "lightsout",
+      name: "Lights Out",
+      art: "assets/arcade-lightsout.svg",
+      tag: "Turn every illuminated tile off on the 5x5 grid.",
+      reward: "+30m Boost",
+      help: "Tapping any tile flips itself and its 4 neighbors (up, down, left, right) in a + shape. Tip: work row by row, tapping below any lit tile in the row above, or tap Hint anytime."
+    }
   ];
 
   const registeredGames = {};
   let activeGameId = null; // null = Arcade Hub grid
   let activeMode = "daily"; // "daily" or "practice"
+  let helpOpen = false;
   let activeCleanup = null;
   let hostCallbacks = null;
 
@@ -135,15 +178,25 @@ const DailyArcade = (function () {
     }
 
     const backBtn = document.getElementById("arcade-back");
+    const helpBtn = document.getElementById("arcade-help-btn");
+    const helpBox = document.getElementById("arcade-help-box");
     const titleEl = document.getElementById("arcade-active-title");
+
     if (backBtn && titleEl) {
       if (activeGameId) {
         const meta = GAME_ORDER.find(function (g) { return g.id === activeGameId; });
         backBtn.hidden = false;
-        titleEl.textContent = meta ? meta.name : activeGameId;
+        titleEl.textContent = meta ? meta.name.toUpperCase() : activeGameId.toUpperCase();
+        if (helpBtn) helpBtn.hidden = false;
+        if (helpBox) {
+          helpBox.textContent = meta ? meta.help : "";
+          helpBox.hidden = !helpOpen;
+        }
       } else {
         backBtn.hidden = true;
-        titleEl.textContent = "Daily Arcade";
+        titleEl.textContent = "DAILY ARCADE";
+        if (helpBtn) helpBtn.hidden = true;
+        if (helpBox) helpBox.hidden = true;
       }
     }
   }
@@ -159,19 +212,23 @@ const DailyArcade = (function () {
       card.type = "button";
       card.className = "arcade-hub-card" + (status === "won" ? " won" : status === "lost" ? " lost" : "");
 
-      const statusText = status === "won" ? "Done ✓" : status === "lost" ? "Ended" : "Play";
+      const statusText = status === "won" ? "SOLVED ✓" : status === "lost" ? "ENDED" : "PLAY";
       const statusCls = status === "won" ? "pill-won" : status === "lost" ? "pill-lost" : "pill-play";
 
       card.innerHTML =
-        '<div class="hub-top">' +
-          '<span class="hub-icon">' + meta.icon + '</span>' +
-          '<span class="hub-pill ' + statusCls + '">' + statusText + '</span>' +
-        '</div>' +
-        '<p class="hub-name">' + meta.name + '</p>' +
-        '<p class="hub-tag">' + meta.tag + '</p>';
+        '<img class="hub-art" src="' + meta.art + '" alt="' + meta.name + '">' +
+        '<div class="hub-body">' +
+          '<div class="hub-top">' +
+            '<span class="hub-name">' + meta.name + '</span>' +
+            '<span class="hub-pill ' + statusCls + '">' + statusText + '</span>' +
+          '</div>' +
+          '<p class="hub-tag">' + meta.tag + '</p>' +
+          '<span class="hub-reward">' + meta.reward + '</span>' +
+        '</div>';
 
       card.addEventListener("click", function () {
         activeGameId = meta.id;
+        helpOpen = false;
         renderArcade();
       });
       grid.appendChild(card);
@@ -274,6 +331,7 @@ const DailyArcade = (function () {
   function closeGame() {
     if (activeGameId !== null) {
       activeGameId = null;
+      helpOpen = false;
       renderArcade();
     }
   }
@@ -284,6 +342,13 @@ const DailyArcade = (function () {
     const backBtn = document.getElementById("arcade-back");
     if (backBtn) {
       backBtn.addEventListener("click", closeGame);
+    }
+    const helpBtn = document.getElementById("arcade-help-btn");
+    if (helpBtn) {
+      helpBtn.addEventListener("click", function () {
+        helpOpen = !helpOpen;
+        renderHeader();
+      });
     }
 
     const dailyBtn = document.getElementById("mode-daily");

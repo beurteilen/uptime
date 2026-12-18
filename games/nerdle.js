@@ -193,6 +193,8 @@
     let current = "";
     let finished = false;
     let won = false;
+    let lastRevealRow = -1;
+    let shakeCurrent = false;
 
     if (options.savedState && options.savedState.target === target) {
       guesses = options.savedState.guesses || [];
@@ -249,24 +251,33 @@
       boardEl.innerHTML = "";
       for (let r = 0; r < MAX_GUESSES; r++) {
         const row = document.createElement("div");
-        row.className = "wordle-row nerdle-row";
-
         const isSubmitted = r < guesses.length;
         const isCurrent = r === guesses.length && !finished;
+        row.className = "wordle-row nerdle-row" + (isCurrent && shakeCurrent ? " shake" : "");
+
         const text = isSubmitted ? guesses[r] : (isCurrent ? current : "");
         const scores = isSubmitted ? scoreGuess(text, target) : null;
 
         for (let c = 0; c < EQ_LEN; c++) {
           const tile = document.createElement("div");
           const ch = text[c] || "";
+          const isReveal = isSubmitted && r === lastRevealRow;
+          const isPop = isCurrent && ch && c === current.length - 1;
           tile.className = "wordle-tile nerdle-tile" +
             (ch ? " filled" : "") +
+            (isPop ? " pop" : "") +
+            (isReveal ? " flip" : "") +
             (scores ? " " + scores[c] : "");
+          if (isReveal) {
+            tile.style.animationDelay = (c * 55) + "ms";
+          }
           tile.textContent = ch;
           row.appendChild(tile);
         }
         boardEl.appendChild(row);
       }
+      shakeCurrent = false;
+      lastRevealRow = -1;
 
       keyboardEl.innerHTML = "";
       for (const rowKeys of KEY_ROWS) {
@@ -305,10 +316,13 @@
     function submitGuess() {
       const check = validateEquation(current);
       if (!check.ok) {
+        shakeCurrent = true;
         setMessage(check.reason);
+        render();
         return;
       }
 
+      lastRevealRow = guesses.length;
       guesses.push(current);
       const guessEq = current;
       current = "";

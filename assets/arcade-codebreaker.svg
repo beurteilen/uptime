@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#171923"/>
+      <stop offset="100%" stop-color="#050506"/>
+    </radialGradient>
+    <radialGradient id="orb1" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></radialGradient>
+    <radialGradient id="orb2" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#047857"/></radialGradient>
+    <radialGradient id="orb3" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#a16207"/></radialGradient>
+    <radialGradient id="orb4" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#fda4af"/><stop offset="100%" stop-color="#be123c"/></radialGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#bg)"/>
+  <!-- Machined dark tray -->
+  <rect x="14" y="52" width="132" height="56" rx="8" fill="#111217" stroke="#3f4452" stroke-width="1.5"/>
+  <rect x="20" y="58" width="120" height="44" rx="5" fill="#090a0d" stroke="#262933" stroke-width="1"/>
+  <!-- 4 glowing pegs -->
+  <circle cx="38" cy="80" r="13" fill="url(#orb1)" stroke="#bae6fd" stroke-width="1"/>
+  <circle cx="66" cy="80" r="13" fill="url(#orb2)" stroke="#a7f3d0" stroke-width="1"/>
+  <circle cx="94" cy="80" r="13" fill="url(#orb3)" stroke="#fef08a" stroke-width="1"/>
+  <circle cx="122" cy="80" r="13" fill="url(#orb4)" stroke="#fecdd3" stroke-width="1"/>
+  <!-- Feedback LEDs below -->
+  <circle cx="66" cy="122" r="4" fill="#22c55e"/>
+  <circle cx="80" cy="122" r="4" fill="#22c55e"/>
+  <circle cx="94" cy="122" r="4" fill="#eab308"/>
+</svg>

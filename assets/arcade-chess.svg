@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#1b1f2a"/>
+      <stop offset="100%" stop-color="#050506"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f4f5"/>
+      <stop offset="45%" stop-color="#a1a1aa"/>
+      <stop offset="100%" stop-color="#3f3f46"/>
+    </linearGradient>
+    <linearGradient id="darkKing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3f3f46"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#bg)"/>
+  <!-- Pedestal board -->
+  <polygon points="80,104 142,126 80,148 18,126" fill="#18181b" stroke="#3f3f46" stroke-width="1.4"/>
+  <polygon points="80,104 111,115 80,126 49,115" fill="#27272a"/>
+  <!-- Standing Titanium White King -->
+  <g transform="translate(30, 18)">
+    <rect x="27" y="6" width="6" height="18" rx="1.5" fill="url(#metal)"/>
+    <rect x="21" y="12" width="18" height="5.5" rx="1.5" fill="url(#metal)"/>
+    <path d="M30 24c-13 0-22 8-22 20 0 9 5 16 10 22h24c5-6 10-13 10-22 0-12-9-20-22-20z" fill="url(#metal)" stroke="#f4f4f5" stroke-width="1.2"/>
+    <rect x="13" y="68" width="34" height="9" rx="2.5" fill="url(#metal)" stroke="#e4e4e7" stroke-width="1"/>
+    <rect x="9" y="79" width="42" height="10" rx="3" fill="url(#metal)" stroke="#e4e4e7" stroke-width="1"/>
+  </g>
+  <!-- Fallen Black King -->
+  <g transform="translate(106, 98) rotate(72)">
+    <rect x="-2" y="-28" width="4" height="10" rx="1" fill="#52525b"/>
+    <rect x="-5" y="-25" width="10" height="3.5" rx="1" fill="#52525b"/>
+    <path d="M0 -18c-8 0-13 5-13 12 0 5 3 10 6 14h14c3-4 6-9 6-14 0-7-5-12-13-12z" fill="url(#darkKing)" stroke="#52525b" stroke-width="1.2"/>
+    <rect x="-11" y="9" width="22" height="7" rx="2" fill="#18181b" stroke="#52525b" stroke-width="1"/>
+  </g>
+</svg>
