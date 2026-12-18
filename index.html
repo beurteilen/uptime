@@ -20,6 +20,21 @@
       <p class="label">Money</p>
       <p class="money" id="money">0 $</p>
       <p class="income" id="income">+1 $ / sec</p>
+      <p class="boost-badge" id="boost-badge" hidden></p>
+    </section>
+
+    <p class="section-title">Daily Arcade</p>
+    <section class="card arcade-card">
+      <div class="arcade-top">
+        <p class="hint" id="arcade-streak">Streak: 0d · Today: 0/6</p>
+        <div class="mode-toggle">
+          <button type="button" class="mode-btn active" id="mode-daily">Daily</button>
+          <button type="button" class="mode-btn" id="mode-practice">Practice</button>
+        </div>
+      </div>
+      <div class="arcade-tabs" id="arcade-tabs"></div>
+      <p class="reward-banner" id="arcade-reward" hidden></p>
+      <div class="arcade-stage" id="arcade-stage"></div>
     </section>
 
     <p class="section-title">Upgrades</p>
@@ -32,6 +47,8 @@
     <button class="reset" id="reset-button">Reset game</button>
   </main>
 
+  <script src="daily.js"></script>
+  <script src="games/wordle.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

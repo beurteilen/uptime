@@ -45,12 +45,16 @@ let game = {
   money: 0,
   owned: { pi: 1 },
   upgrades: [],
+  boostUntil: 0,
+  daily: DailyArcade.createDefaultState(),
   lastSaved: Date.now()
 };
 
 // Elements from index.html
 const moneyText = document.getElementById("money");
 const incomeText = document.getElementById("income");
+const boostBadge = document.getElementById("boost-badge");
+const rewardBanner = document.getElementById("arcade-reward");
 const shop = document.getElementById("shop");
 const upgradeList = document.getElementById("upgrades");
 const noUpgradesText = document.getElementById("no-upgrades");
@@ -121,13 +125,43 @@ function getUpgradeText(upgrade) {
   return findServer(upgrade.target).name + " earn " + upgrade.multiplier + "x";
 }
 
-// Total money per second from all servers
-function getIncome() {
+// Total money per second from all servers (without temporary daily boost)
+function getBaseIncome() {
   let total = 0;
   for (const server of servers) {
     total = total + getOwned(server) * getServerIncome(server);
   }
   return total;
+}
+
+// Active temporary boost multiplier from winning Daily Arcade games
+function getBoostMultiplier() {
+  if (game.boostUntil && Date.now() < game.boostUntil) {
+    return DailyArcade.getStreakMultiplier(game.daily.streak);
+  }
+  return 1;
+}
+
+// Total money per second including active boost
+function getIncome() {
+  return getBaseIncome() * getBoostMultiplier();
+}
+
+// Formats remaining boost seconds as e.g. "29m 14s"
+function formatDuration(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  if (hours > 0) {
+    return hours + "h " + mins + "m";
+  }
+  return mins + "m " + secs + "s";
+}
+
+function showRewardBanner(text) {
+  if (!rewardBanner) return;
+  rewardBanner.textContent = text;
+  rewardBanner.hidden = false;
 }
 
 // A server is visible if it's the first one or you own the one before it
@@ -195,6 +229,17 @@ function updateScreen() {
   moneyText.textContent = formatNumber(game.money) + " $";
   incomeText.textContent = "+" + formatNumber(getIncome()) + " $ / sec";
 
+  if (boostBadge) {
+    const remainingMs = (game.boostUntil || 0) - Date.now();
+    if (remainingMs > 0) {
+      const mult = getBoostMultiplier();
+      boostBadge.textContent = mult + "x Daily Boost · " + formatDuration(Math.ceil(remainingMs / 1000)) + " left";
+      boostBadge.hidden = false;
+    } else {
+      boostBadge.hidden = true;
+    }
+  }
+
   for (let i = 0; i < servers.length; i++) {
     const server = servers[i];
     const cost = getCost(server);
@@ -245,17 +290,21 @@ function loadGame() {
   if (save !== null) {
     game = JSON.parse(save);
 
-    // Saves from phase 3 don't have upgrades yet
+    // Saves from earlier phases don't have upgrades or daily data yet
     if (game.upgrades === undefined) {
       game.upgrades = [];
     }
+    if (game.boostUntil === undefined) {
+      game.boostUntil = 0;
+    }
+    game.daily = DailyArcade.syncToday(game.daily);
 
     let secondsAway = Math.floor((Date.now() - game.lastSaved) / 1000);
     if (secondsAway > maxOfflineSeconds) {
       secondsAway = maxOfflineSeconds;
     }
 
-    const earned = secondsAway * getIncome();
+    const earned = secondsAway * getBaseIncome();
 
     if (earned > 0) {
       game.money = game.money + earned;
@@ -291,5 +340,38 @@ offlineCard.addEventListener("click", function () {
 createShop();
 createUpgrades();
 loadGame();
+
+DailyArcade.init({
+  getDailyState: function () {
+    return game.daily;
+  },
+  save: saveGame,
+  onDailyWin: function (info) {
+    const now = Date.now();
+    const boostMinutes = info.allWon ? 90 : 30;
+    const baseTime = Math.max(now, game.boostUntil || 0);
+    game.boostUntil = baseTime + boostMinutes * 60 * 1000;
+
+    const cashBonus = Math.max(25, Math.floor(getBaseIncome() * (info.allWon ? 300 : 60)));
+    game.money = game.money + cashBonus;
+
+    saveGame();
+    updateScreen();
+
+    if (info.allWon) {
+      showRewardBanner("All 6 dailies cleared! +" + boostMinutes + "m " + info.multiplier + "x boost and +" + formatNumber(cashBonus) + " $!");
+    } else {
+      showRewardBanner("Daily win! +" + boostMinutes + "m " + info.multiplier + "x boost and +" + formatNumber(cashBonus) + " $!");
+    }
+  },
+  onPracticeWin: function () {
+    const cashBonus = Math.max(10, Math.floor(getBaseIncome() * 15));
+    game.money = game.money + cashBonus;
+    saveGame();
+    updateScreen();
+    showRewardBanner("Practice solved! +" + formatNumber(cashBonus) + " $ bonus");
+  }
+});
+
 setInterval(tick, 1000);
 updateScreen();
