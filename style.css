@@ -158,6 +158,18 @@ button:disabled {
   font-size: 15px;
 }
 
+.upgrade {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.empty {
+  padding: 0 4px;
+}
+
+.empty[hidden] {
+  display: none;
+}
+
 .reset {
   background: transparent;
   color: var(--text-dim);

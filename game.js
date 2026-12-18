@@ -10,6 +10,30 @@ const servers = [
   { id: "quantum", name: "Quantum Server", cost: 330000000, income: 260000 }
 ];
 
+// All upgrades. "target" is a server id, or "all" for every server.
+// An upgrade shows up once you own enough of the server in "requires".
+const upgrades = [
+  { id: "heatsinks",   name: "Heatsinks",             target: "pi",      multiplier: 2,   cost: 100,         requires: { server: "pi", amount: 1 } },
+  { id: "overclock",   name: "Overclocking",          target: "pi",      multiplier: 2,   cost: 1000,        requires: { server: "pi", amount: 10 } },
+  { id: "ram",         name: "RAM Upgrade",           target: "office",  multiplier: 2,   cost: 1000,        requires: { server: "office", amount: 1 } },
+  { id: "ssd",         name: "SSD instead of HDD",    target: "office",  multiplier: 2,   cost: 10000,       requires: { server: "office", amount: 10 } },
+  { id: "monitoring",  name: "Monitoring Dashboard",  target: "all",     multiplier: 1.5, cost: 5000,        requires: { server: "office", amount: 5 } },
+  { id: "nvme",        name: "NVMe SSDs",             target: "tower",   multiplier: 2,   cost: 11000,       requires: { server: "tower", amount: 1 } },
+  { id: "ecc",         name: "ECC Memory",            target: "tower",   multiplier: 2,   cost: 110000,      requires: { server: "tower", amount: 10 } },
+  { id: "10g",         name: "10G Networking",        target: "rack",    multiplier: 2,   cost: 120000,      requires: { server: "rack", amount: 1 } },
+  { id: "psu",         name: "Redundant PSUs",        target: "rack",    multiplier: 2,   cost: 1200000,     requires: { server: "rack", amount: 10 } },
+  { id: "balancer",    name: "Load Balancer",         target: "all",     multiplier: 1.5, cost: 500000,      requires: { server: "rack", amount: 5 } },
+  { id: "hotswap",     name: "Hot Swap Bays",         target: "blade",   multiplier: 2,   cost: 1300000,     requires: { server: "blade", amount: 1 } },
+  { id: "virtual",     name: "Virtualization",        target: "blade",   multiplier: 2,   cost: 13000000,    requires: { server: "blade", amount: 10 } },
+  { id: "floor",       name: "Raised Floor Cooling",  target: "room",    multiplier: 2,   cost: 14000000,    requires: { server: "room", amount: 1 } },
+  { id: "ups",         name: "UPS Backup",            target: "room",    multiplier: 2,   cost: 140000000,   requires: { server: "room", amount: 10 } },
+  { id: "automation",  name: "Automation Scripts",    target: "all",     multiplier: 2,   cost: 50000000,    requires: { server: "room", amount: 5 } },
+  { id: "fiber",       name: "Fiber Backbone",        target: "center",  multiplier: 2,   cost: 200000000,   requires: { server: "center", amount: 1 } },
+  { id: "liquid",      name: "Liquid Cooling",        target: "center",  multiplier: 2,   cost: 2000000000,  requires: { server: "center", amount: 10 } },
+  { id: "correction",  name: "Error Correction",      target: "quantum", multiplier: 2,   cost: 3300000000,  requires: { server: "quantum", amount: 1 } },
+  { id: "stabilizer",  name: "Qubit Stabilizer",      target: "quantum", multiplier: 2,   cost: 33000000000, requires: { server: "quantum", amount: 10 } }
+];
+
 // Every purchase makes the next one 15% more expensive
 const costGrowth = 1.15;
 
@@ -20,6 +44,7 @@ const maxOfflineSeconds = 8 * 60 * 60;
 let game = {
   money: 0,
   owned: { pi: 1 },
+  upgrades: [],
   lastSaved: Date.now()
 };
 
@@ -27,6 +52,8 @@ let game = {
 const moneyText = document.getElementById("money");
 const incomeText = document.getElementById("income");
 const shop = document.getElementById("shop");
+const upgradeList = document.getElementById("upgrades");
+const noUpgradesText = document.getElementById("no-upgrades");
 const offlineCard = document.getElementById("offline-card");
 const offlineText = document.getElementById("offline-text");
 const resetButton = document.getElementById("reset-button");
@@ -57,11 +84,48 @@ function getCost(server) {
   return Math.floor(server.cost * Math.pow(costGrowth, getOwned(server)));
 }
 
+// Finds a server by its id, e.g. "pi"
+function findServer(id) {
+  return servers.find(function (server) {
+    return server.id === id;
+  });
+}
+
+// Checks if an upgrade was already bought
+function hasUpgrade(upgrade) {
+  return game.upgrades.includes(upgrade.id);
+}
+
+// An upgrade can be bought if it's not bought yet and the requirement is met
+function isUpgradeAvailable(upgrade) {
+  const requiredServer = findServer(upgrade.requires.server);
+  return !hasUpgrade(upgrade) && getOwned(requiredServer) >= upgrade.requires.amount;
+}
+
+// Income of ONE server, including all bought upgrades
+function getServerIncome(server) {
+  let income = server.income;
+  for (const upgrade of upgrades) {
+    if (hasUpgrade(upgrade) && (upgrade.target === server.id || upgrade.target === "all")) {
+      income = income * upgrade.multiplier;
+    }
+  }
+  return income;
+}
+
+// Text for the upgrade card, e.g. "Raspberry Pi earn 2x"
+function getUpgradeText(upgrade) {
+  if (upgrade.target === "all") {
+    return "All servers earn " + upgrade.multiplier + "x";
+  }
+  return findServer(upgrade.target).name + " earn " + upgrade.multiplier + "x";
+}
+
 // Total money per second from all servers
 function getIncome() {
   let total = 0;
   for (const server of servers) {
-    total = total + getOwned(server) * server.income;
+    total = total + getOwned(server) * getServerIncome(server);
   }
   return total;
 }
@@ -82,7 +146,7 @@ function createShop() {
     card.innerHTML =
       '<div class="shop-text">' +
         '<p class="item-name">' + server.name + '</p>' +
-        '<p class="item-info">+' + formatNumber(server.income) + ' $ / sec each</p>' +
+        '<p class="item-info" id="info-' + server.id + '"></p>' +
         '<p class="item-owned" id="owned-' + server.id + '"></p>' +
       '</div>' +
       '<button id="buy-' + server.id + '"></button>';
@@ -92,6 +156,37 @@ function createShop() {
     document.getElementById("buy-" + server.id).addEventListener("click", function () {
       buyServer(server);
     });
+  }
+}
+
+// Builds one card per upgrade (hidden until available)
+function createUpgrades() {
+  for (const upgrade of upgrades) {
+    const card = document.createElement("section");
+    card.className = "card shop-item upgrade";
+    card.id = "card-" + upgrade.id;
+    card.innerHTML =
+      '<div class="shop-text">' +
+        '<p class="item-name">' + upgrade.name + '</p>' +
+        '<p class="item-info">' + getUpgradeText(upgrade) + '</p>' +
+      '</div>' +
+      '<button id="buy-' + upgrade.id + '">' + formatNumber(upgrade.cost) + ' $</button>';
+
+    upgradeList.appendChild(card);
+
+    document.getElementById("buy-" + upgrade.id).addEventListener("click", function () {
+      buyUpgrade(upgrade);
+    });
+  }
+}
+
+// Buys an upgrade if you have enough money
+function buyUpgrade(upgrade) {
+  if (game.money >= upgrade.cost && isUpgradeAvailable(upgrade)) {
+    game.money = game.money - upgrade.cost;
+    game.upgrades.push(upgrade.id);
+    saveGame();
+    updateScreen();
   }
 }
 
@@ -106,11 +201,23 @@ function updateScreen() {
 
     document.getElementById("card-" + server.id).hidden = !isUnlocked(i);
     document.getElementById("owned-" + server.id).textContent = "Owned: " + getOwned(server);
+    document.getElementById("info-" + server.id).textContent = "+" + formatNumber(getServerIncome(server)) + " $ / sec each";
 
     const button = document.getElementById("buy-" + server.id);
     button.textContent = formatNumber(cost) + " $";
     button.disabled = game.money < cost;
   }
+
+  let availableCount = 0;
+  for (const upgrade of upgrades) {
+    const available = isUpgradeAvailable(upgrade);
+    document.getElementById("card-" + upgrade.id).hidden = !available;
+    document.getElementById("buy-" + upgrade.id).disabled = game.money < upgrade.cost;
+    if (available) {
+      availableCount = availableCount + 1;
+    }
+  }
+  noUpgradesText.hidden = availableCount > 0;
 }
 
 // Buys one server if you have enough money
@@ -137,6 +244,11 @@ function loadGame() {
 
   if (save !== null) {
     game = JSON.parse(save);
+
+    // Saves from phase 3 don't have upgrades yet
+    if (game.upgrades === undefined) {
+      game.upgrades = [];
+    }
 
     let secondsAway = Math.floor((Date.now() - game.lastSaved) / 1000);
     if (secondsAway > maxOfflineSeconds) {
@@ -177,6 +289,7 @@ offlineCard.addEventListener("click", function () {
 });
 
 createShop();
+createUpgrades();
 loadGame();
 setInterval(tick, 1000);
 updateScreen();
