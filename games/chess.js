@@ -4,10 +4,58 @@
 (function () {
   const MAX_TRIES = 3;
 
-  const PIECE_GLYPHS = {
-    K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
-    k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
-  };
+  // Crisp inline SVG chess pieces (Staunton-style) so they look sharp on Windows & mobile
+  function createPieceSvg(piece) {
+    const white = isWhite(piece);
+    const fill = white ? "#ffffff" : "#18181b";
+    const stroke = white ? "#18181b" : "#f4f4f5";
+    const detail = white ? "#18181b" : "#d4d4d8";
+    const type = piece.toUpperCase();
+    let body = "";
+
+    if (type === "P") {
+      body =
+        '<circle cx="22.5" cy="14" r="5.5"/>' +
+        '<path d="M16.5 22c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5c0 1.4-1.2 2.4-2.5 3l2.5 9.5H14l2.5-9.5c-1.3-.6-2.5-1.6-2.5-3z"/>' +
+        '<rect x="11" y="34.5" width="23" height="4" rx="1.8"/>';
+    } else if (type === "R") {
+      body =
+        '<path d="M12 11h4v4h4.5v-4h4v4H29v-4h4v8l-3 2.5v11l3 2.5v3.5H12V35l3-2.5v-11L12 19z"/>' +
+        '<line x1="15" y1="21.5" x2="30" y2="21.5" stroke="' + detail + '" stroke-width="1.5"/>' +
+        '<line x1="15" y1="32.5" x2="30" y2="32.5" stroke="' + detail + '" stroke-width="1.5"/>';
+    } else if (type === "N") {
+      body =
+        '<path d="M14 38.5v-3.5l3-2c.5-4.5 2-7.5 3.5-9.5-2.5.6-4.8 1.5-6.5 2.5-1.4.8-2.8-.2-2.6-1.8.4-3.2 2.8-6.5 5.4-8.8l-.6-4.4 3.5 2.5c2.2-.8 4.8-.6 7.2.6 3.2 1.6 5.1 5.2 5.1 10.4 0 4-.8 7.5-2 10.5l2 2v1.5z"/>' +
+        '<circle cx="19.5" cy="17.5" r="1.4" fill="' + detail + '" stroke="none"/>';
+    } else if (type === "B") {
+      body =
+        '<circle cx="22.5" cy="9.5" r="2.6"/>' +
+        '<path d="M22.5 12.5c-5.2 3.2-7.8 7.8-6.5 13.5.7 3 2 5 2 6.5h9c0-1.5 1.3-3.5 2-6.5 1.3-5.7-1.3-10.3-6.5-13.5z"/>' +
+        '<line x1="19" y1="22" x2="26" y2="22" stroke="' + detail + '" stroke-width="1.6"/>' +
+        '<line x1="22.5" y1="18.5" x2="22.5" y2="25.5" stroke="' + detail + '" stroke-width="1.6"/>' +
+        '<path d="M12 37.5c3-2 7-2.5 10.5-2.5s7.5.5 10.5 2.5v1.5H12z"/>';
+    } else if (type === "Q") {
+      body =
+        '<circle cx="9.5" cy="14" r="2.2"/>' +
+        '<circle cx="16" cy="10.5" r="2.2"/>' +
+        '<circle cx="22.5" cy="9" r="2.3"/>' +
+        '<circle cx="29" cy="10.5" r="2.2"/>' +
+        '<circle cx="35.5" cy="14" r="2.2"/>' +
+        '<path d="M10.5 16.5L15 29h15l4.5-12.5-6.5 6-5.5-11-5.5 11z"/>' +
+        '<path d="M13 31.5h19l1.5 4.5H11.5z"/>' +
+        '<rect x="11" y="36" width="23" height="3" rx="1.2"/>';
+    } else if (type === "K") {
+      body =
+        '<line x1="22.5" y1="6.5" x2="22.5" y2="14" stroke="' + stroke + '" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<line x1="19" y1="10" x2="26" y2="10" stroke="' + stroke + '" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M22.5 14.5c-5 0-9.5 3.5-9.5 8.5 0 3.6 2 6.8 4 9h11c2-2.2 4-5.4 4-9 0-5-4.5-8.5-9.5-8.5z"/>' +
+        '<line x1="22.5" y1="15" x2="22.5" y2="31" stroke="' + detail + '" stroke-width="1.5"/>' +
+        '<rect x="12" y="32" width="21" height="3.5" rx="1.2"/>' +
+        '<rect x="11" y="35.8" width="23" height="3.2" rx="1.2"/>';
+    }
+
+    return '<svg class="chess-svg" viewBox="0 0 45 45" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linejoin="round">' + body + '</svg>';
+  }
 
   function isWhite(p) { return p && p === p.toUpperCase(); }
   function isBlack(p) { return p && p === p.toLowerCase(); }
@@ -473,8 +521,21 @@
           if (piece) {
             const span = document.createElement("span");
             span.className = "chess-piece " + (isWhite(piece) ? "white-piece" : "black-piece");
-            span.textContent = PIECE_GLYPHS[piece];
+            span.innerHTML = createPieceSvg(piece);
             sq.appendChild(span);
+          }
+
+          if (c === 0) {
+            const rankLbl = document.createElement("span");
+            rankLbl.className = "chess-coord coord-rank";
+            rankLbl.textContent = String(8 - r);
+            sq.appendChild(rankLbl);
+          }
+          if (r === 7) {
+            const fileLbl = document.createElement("span");
+            fileLbl.className = "chess-coord coord-file";
+            fileLbl.textContent = "abcdefgh"[c];
+            sq.appendChild(fileLbl);
           }
 
           sq.addEventListener("click", function () {
