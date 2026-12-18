@@ -571,6 +571,67 @@ button:disabled {
   gap: 8px;
 }
 
+/* Minesweeper */
+.ms-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 320px;
+  margin: 0 auto 10px;
+}
+
+.ms-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.ms-cell {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  padding: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ms-cell.open {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.ms-cell.flagged {
+  background: rgba(168, 85, 247, 0.25);
+  border-color: var(--accent);
+}
+
+.ms-cell.boom {
+  background: #dc2626;
+  border-color: #ef4444;
+}
+
+.ms-cell.mine {
+  background: rgba(220, 38, 38, 0.28);
+}
+
+.ms-cell.n1 { color: #60a5fa; }
+.ms-cell.n2 { color: #4ade80; }
+.ms-cell.n3 { color: #f87171; }
+.ms-cell.n4 { color: #c084fc; }
+.ms-cell.n5 { color: #fb923c; }
+.ms-cell.n6 { color: #2dd4bf; }
+.ms-cell.n7 { color: #f472b6; }
+.ms-cell.n8 { color: #e4e4e7; }
+
 .reset {
   background: transparent;
   color: var(--text-dim);
