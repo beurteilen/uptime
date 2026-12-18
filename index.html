@@ -10,6 +10,12 @@
   <main class="app">
     <h1 class="logo">UPTIME</h1>
 
+    <section class="card offline" id="offline-card" hidden>
+      <p class="label">Welcome back</p>
+      <p class="info" id="offline-text"></p>
+      <p class="hint">Tap to close</p>
+    </section>
+
     <section class="card">
       <p class="label">Money</p>
       <p class="money" id="money">0 $</p>
@@ -21,6 +27,8 @@
       <p class="info">You own <span id="servers">1</span></p>
       <button id="buy-button">Buy for 10 $</button>
     </section>
+
+    <button class="reset" id="reset-button">Reset game</button>
   </main>
 
   <script src="game.js"></script>

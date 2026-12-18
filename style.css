@@ -90,3 +90,25 @@ button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+.offline {
+  border-color: var(--accent);
+  cursor: pointer;
+}
+
+.offline[hidden] {
+  display: none;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.reset {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  margin-top: 16px;
+}
