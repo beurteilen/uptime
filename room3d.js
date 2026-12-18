@@ -23,7 +23,7 @@ const ServerRoom3D = (function () {
   let velPitch = 0;
   let autoSpin = true;
 
-  // Live 3D particles, ambient stars, and floating tap labels
+  // Live 3D particles, ambient stars, floating labels, and Live Surge Orb event
   const packets = [];
   const floatTexts = [];
   const ambientDust = [];
@@ -31,6 +31,10 @@ const ServerRoom3D = (function () {
   let lastUnitSig = "";
   let animFrame = null;
   let time = 0;
+
+  let surgeOrb = null;
+  let nextSurgeAt = Date.now() + 25000; // first surge appears after ~25s
+  let lastOrbScreen = null;
 
   // Pre-populate subtle 3D ambient depth particles
   for (let i = 0; i < 65; i++) {
@@ -475,6 +479,54 @@ const ServerRoom3D = (function () {
     drawDeckLines(w, h);
     drawUplinkRing(w, h);
 
+    // Live 3D Traffic Surge Orb lifecycle
+    const nowMs = Date.now();
+    if (!surgeOrb && nowMs >= nextSurgeAt) {
+      surgeOrb = {
+        angle: Math.random() * Math.PI * 2,
+        radius: 2.3 + Math.random() * 1.1,
+        height: 1.9 + Math.random() * 0.8,
+        expiresAt: nowMs + 18000
+      };
+    }
+
+    lastOrbScreen = null;
+    if (surgeOrb) {
+      if (nowMs >= surgeOrb.expiresAt) {
+        surgeOrb = null;
+        nextSurgeAt = nowMs + 55000 + Math.floor(Math.random() * 45000);
+        if (callbacks && callbacks.onSurgeState) callbacks.onSurgeState(false, 0);
+      } else {
+        surgeOrb.angle += 0.018;
+        const ox = Math.cos(surgeOrb.angle) * surgeOrb.radius;
+        const oy = surgeOrb.height + Math.sin(time * 4) * 0.22;
+        const oz = Math.sin(surgeOrb.angle) * surgeOrb.radius;
+        const op = project(ox, oy, oz, w, h);
+        if (op) {
+          lastOrbScreen = { x: op.x, y: op.y, ox: ox, oy: oy, oz: oz };
+          const pulse = 13 + Math.sin(time * 7) * 3;
+          const orbGrad = ctx.createRadialGradient(op.x, op.y, 2, op.x, op.y, pulse * 1.8);
+          orbGrad.addColorStop(0, "#ffffff");
+          orbGrad.addColorStop(0.35, "#fbbf24");
+          orbGrad.addColorStop(0.7, "rgba(56, 189, 248, 0.45)");
+          orbGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+          ctx.fillStyle = orbGrad;
+          ctx.beginPath();
+          ctx.arc(op.x, op.y, pulse * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = "#fde68a";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(op.x, op.y, pulse * 0.9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (callbacks && callbacks.onSurgeState) {
+          callbacks.onSurgeState(true, Math.ceil((surgeOrb.expiresAt - nowMs) / 1000));
+        }
+      }
+    }
+
     // Ambient data packets from owned units
     if (cachedUnits.length > 0 && Math.random() < 0.09) {
       const u = cachedUnits[Math.floor(Math.random() * cachedUnits.length)];
@@ -552,9 +604,39 @@ const ServerRoom3D = (function () {
     function onUp(clientX, clientY) {
       if (!isDragging) return;
       isDragging = false;
-      if (movedDistance < 8 && callbacks && callbacks.onTap) {
-        const rewardText = callbacks.onTap();
-        if (rewardText) spawnTapBurst(clientX, clientY, rewardText);
+      if (movedDistance < 8 && callbacks) {
+        // Check if tap hit the glowing Live Surge Orb first
+        if (surgeOrb && lastOrbScreen && canvas) {
+          const rect = canvas.getBoundingClientRect();
+          const tx = clientX - rect.left;
+          const ty = clientY - rect.top;
+          const dist = Math.hypot(tx - lastOrbScreen.x, ty - lastOrbScreen.y);
+          if (dist <= 44) {
+            for (let i = 0; i < 14; i++) {
+              spawnPacket(
+                lastOrbScreen.ox + (Math.random() - 0.5) * 0.8,
+                lastOrbScreen.oy,
+                lastOrbScreen.oz + (Math.random() - 0.5) * 0.8,
+                i % 2 === 0 ? "#fbbf24" : "#38bdf8"
+              );
+            }
+            surgeOrb = null;
+            nextSurgeAt = Date.now() + 60000 + Math.floor(Math.random() * 45000);
+            if (callbacks.onSurgeState) callbacks.onSurgeState(false, 0);
+            if (callbacks.onSurgeCatch) {
+              const label = callbacks.onSurgeCatch();
+              if (label) {
+                floatTexts.push({ x: tx, y: ty, text: label, life: 1.35 });
+              }
+            }
+            return;
+          }
+        }
+
+        if (callbacks.onTap) {
+          const rewardText = callbacks.onTap();
+          if (rewardText) spawnTapBurst(clientX, clientY, rewardText);
+        }
       }
     }
 

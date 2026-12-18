@@ -268,6 +268,41 @@ body {
   border-color: var(--accent);
 }
 
+.surge-chip {
+  color: #fde68a;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+  animation: surgePulse 1s ease-in-out infinite;
+}
+
+.surge-chip[hidden] {
+  display: none;
+}
+
+@keyframes surgePulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+
+.buy-mode-group {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sound-toggle {
+  width: auto;
+  white-space: nowrap;
+}
+
 .room-hud-bottom {
   position: absolute;
   bottom: 10px;

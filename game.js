@@ -55,8 +55,10 @@ let game = {
   owned: { pi: 1 },
   upgrades: [],
   boostUntil: 0,
+  overdriveUntil: 0,
   daily: DailyArcade.createDefaultState(),
   accent: "ice",
+  sound: true,
   lastSaved: Date.now()
 };
 
@@ -74,6 +76,7 @@ const opsUpgradesVal = document.getElementById("ops-upgrades-val");
 const badgeUpgrades = document.getElementById("badge-upgrades");
 const badgeArcade = document.getElementById("badge-arcade");
 const boostBadge = document.getElementById("boost-badge");
+const surgeChip = document.getElementById("surge-chip");
 const rewardBanner = document.getElementById("arcade-reward");
 const shop = document.getElementById("shop");
 const upgradeList = document.getElementById("upgrades");
@@ -82,10 +85,12 @@ const offlineCard = document.getElementById("offline-card");
 const offlineText = document.getElementById("offline-text");
 const resetButton = document.getElementById("reset-button");
 const accentSwatches = document.getElementById("accent-swatches");
+const soundToggleBtn = document.getElementById("sound-toggle");
 const exportSaveBtn = document.getElementById("export-save");
 const importSaveBtn = document.getElementById("import-save");
 
 let activeTab = "ops";
+let buyMode = "1"; // "1", "10", or "max"
 
 // Makes big numbers readable: 1500 -> 1.50K, 2000000 -> 2.00M
 function formatNumber(number) {
@@ -108,9 +113,43 @@ function getOwned(server) {
   return game.owned[server.id] || 0;
 }
 
-// Price of the next server: base cost x 1.15 for every one you own
+// Price of the next single server: base cost x 1.15 for every one you own
 function getCost(server) {
   return Math.floor(server.cost * Math.pow(costGrowth, getOwned(server)));
+}
+
+// Exact total cost for buying `count` servers in a row
+function getBulkCost(server, count) {
+  let ownedNow = getOwned(server);
+  let total = 0;
+  for (let i = 0; i < count; i++) {
+    total = total + Math.floor(server.cost * Math.pow(costGrowth, ownedNow + i));
+  }
+  return total;
+}
+
+// Computes { count, cost } for the currently selected buyMode ("1", "10", or "max")
+function getBuyPlan(server) {
+  if (buyMode === "1") {
+    return { count: 1, cost: getCost(server) };
+  }
+  if (buyMode === "10") {
+    return { count: 10, cost: getBulkCost(server, 10) };
+  }
+  // MAX: buy as many as we can currently afford (at least shows 1 if broke)
+  let ownedNow = getOwned(server);
+  let total = 0;
+  let count = 0;
+  while (count < 500) {
+    const nextPrice = Math.floor(server.cost * Math.pow(costGrowth, ownedNow + count));
+    if (total + nextPrice > game.money) break;
+    total = total + nextPrice;
+    count = count + 1;
+  }
+  if (count === 0) {
+    return { count: 1, cost: getCost(server), canAfford: false };
+  }
+  return { count: count, cost: total, canAfford: true };
 }
 
 // Finds a server by its id, e.g. "pi"
@@ -159,12 +198,17 @@ function getBaseIncome() {
   return total;
 }
 
-// Active temporary boost multiplier from winning Daily Arcade games
+// Active temporary boost multiplier from Daily Arcade + Live 3D Surge Overdrive
 function getBoostMultiplier() {
-  if (game.boostUntil && Date.now() < game.boostUntil) {
-    return DailyArcade.getStreakMultiplier(game.daily.streak);
+  let mult = 1;
+  const now = Date.now();
+  if (game.boostUntil && now < game.boostUntil) {
+    mult = mult * DailyArcade.getStreakMultiplier(game.daily.streak);
   }
-  return 1;
+  if (game.overdriveUntil && now < game.overdriveUntil) {
+    mult = mult * 3;
+  }
+  return mult;
 }
 
 // Total money per second including active boost
@@ -307,6 +351,7 @@ function buyUpgrade(upgrade) {
   if (game.money >= upgrade.cost && isUpgradeAvailable(upgrade)) {
     game.money = game.money - upgrade.cost;
     game.upgrades.push(upgrade.id);
+    if (typeof Sfx !== "undefined") Sfx.buy();
     saveGame();
     updateScreen();
   }
@@ -328,10 +373,14 @@ function updateScreen() {
   if (upgradesCountText) upgradesCountText.textContent = game.upgrades.length + " / " + upgrades.length + " owned";
 
   if (boostBadge) {
-    const remainingMs = (game.boostUntil || 0) - Date.now();
-    if (remainingMs > 0) {
+    const now = Date.now();
+    const dailyLeft = (game.boostUntil || 0) - now;
+    const overLeft = (game.overdriveUntil || 0) - now;
+    const maxLeft = Math.max(dailyLeft, overLeft);
+    if (maxLeft > 0) {
       const mult = getBoostMultiplier();
-      boostBadge.textContent = mult + "x Daily Boost · " + formatDuration(Math.ceil(remainingMs / 1000)) + " left";
+      const label = overLeft > 0 ? "⚡ " + mult + "x OVERDRIVE" : mult + "x BOOST";
+      boostBadge.textContent = label + " · " + formatDuration(Math.ceil((overLeft > 0 ? overLeft : dailyLeft) / 1000));
       boostBadge.hidden = false;
     } else {
       boostBadge.hidden = true;
@@ -340,15 +389,16 @@ function updateScreen() {
 
   for (let i = 0; i < servers.length; i++) {
     const server = servers[i];
-    const cost = getCost(server);
+    const plan = getBuyPlan(server);
 
     document.getElementById("card-" + server.id).hidden = !isUnlocked(i);
     document.getElementById("owned-" + server.id).textContent = "Owned: " + getOwned(server);
     document.getElementById("info-" + server.id).textContent = "+" + formatNumber(getServerIncome(server)) + " $ / sec each";
 
     const button = document.getElementById("buy-" + server.id);
-    button.textContent = formatNumber(cost) + " $";
-    button.disabled = game.money < cost;
+    const prefix = buyMode === "1" ? "" : "+" + plan.count + " · ";
+    button.textContent = prefix + formatNumber(plan.cost) + " $";
+    button.disabled = game.money < plan.cost;
   }
 
   let availableCount = 0;
@@ -381,13 +431,14 @@ function updateScreen() {
   }
 }
 
-// Buys one server if you have enough money
+// Buys 1, 10, or MAX servers depending on buyMode
 function buyServer(server) {
-  const cost = getCost(server);
+  const plan = getBuyPlan(server);
 
-  if (game.money >= cost) {
-    game.money = game.money - cost;
-    game.owned[server.id] = getOwned(server) + 1;
+  if (game.money >= plan.cost && plan.count > 0) {
+    game.money = game.money - plan.cost;
+    game.owned[server.id] = getOwned(server) + plan.count;
+    if (typeof Sfx !== "undefined") Sfx.buy();
     saveGame();
     updateScreen();
   }
@@ -412,6 +463,12 @@ function loadGame() {
     }
     if (game.boostUntil === undefined) {
       game.boostUntil = 0;
+    }
+    if (game.overdriveUntil === undefined) {
+      game.overdriveUntil = 0;
+    }
+    if (game.sound === undefined) {
+      game.sound = true;
     }
     if (!game.accent || game.accent === "amber") {
       game.accent = "ice";
@@ -461,15 +518,62 @@ createUpgrades();
 loadGame();
 applyAccent(game.accent);
 
-// Start interactive 3D Server Room
+// Sync sound setting
+function syncSoundUI() {
+  if (typeof Sfx !== "undefined") Sfx.setEnabled(game.sound);
+  if (soundToggleBtn) {
+    soundToggleBtn.textContent = game.sound ? "SOUND: ON" : "SOUND: OFF";
+  }
+}
+syncSoundUI();
+if (soundToggleBtn) {
+  soundToggleBtn.addEventListener("click", function () {
+    game.sound = !game.sound;
+    syncSoundUI();
+    if (game.sound && typeof Sfx !== "undefined") Sfx.tap();
+    saveGame();
+  });
+}
+
+// Wire Hardware 1x / 10x / MAX buttons
+const buyModeButtons = document.querySelectorAll ? document.querySelectorAll("#buy-mode-group .mode-btn") : [];
+for (const b of buyModeButtons) {
+  b.addEventListener("click", function () {
+    buyMode = b.dataset.buy || "1";
+    for (const other of buyModeButtons) {
+      other.className = "mode-btn" + (other === b ? " active" : "");
+    }
+    if (typeof Sfx !== "undefined") Sfx.tap();
+    updateScreen();
+  });
+}
+
+// Start interactive 3D Server Room + Live Surge Events
 if (typeof ServerRoom3D !== "undefined") {
   ServerRoom3D.init("room-canvas", {
     getOwnedMap: function () { return game.owned; },
     onTap: function () {
       const clickGain = Math.max(1, Math.ceil(getIncome() * 0.5));
       game.money = game.money + clickGain;
+      if (typeof Sfx !== "undefined") Sfx.tap();
       updateScreen();
       return "+" + formatNumber(clickGain) + " $";
+    },
+    onSurgeState: function (active, secs) {
+      if (!surgeChip) return;
+      surgeChip.hidden = !active;
+      if (active) {
+        surgeChip.textContent = "⚡ TAP SURGE ORB · " + secs + "s";
+      }
+    },
+    onSurgeCatch: function () {
+      const bonus = Math.max(50, Math.floor(getBaseIncome() * 45));
+      game.money = game.money + bonus;
+      game.overdriveUntil = Math.max(Date.now(), game.overdriveUntil || 0) + 20000;
+      if (typeof Sfx !== "undefined") Sfx.surge();
+      saveGame();
+      updateScreen();
+      return "⚡ SURGE +" + formatNumber(bonus) + " $ (3x 20s)";
     }
   });
 
@@ -538,6 +642,7 @@ DailyArcade.init({
 
     saveGame();
     updateScreen();
+    if (typeof Sfx !== "undefined") Sfx.win();
 
     if (info.allWon) {
       showRewardBanner("All 6 dailies cleared! +" + boostMinutes + "m " + info.multiplier + "x boost and +" + formatNumber(cashBonus) + " $!");
@@ -550,6 +655,7 @@ DailyArcade.init({
     game.money = game.money + cashBonus;
     saveGame();
     updateScreen();
+    if (typeof Sfx !== "undefined") Sfx.win();
     showRewardBanner("Practice solved! +" + formatNumber(cashBonus) + " $ bonus");
   }
 });

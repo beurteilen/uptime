@@ -39,6 +39,7 @@
             </div>
             <div class="hud-meta">
               <span class="hud-chip" id="ops-summary">1 UNIT ONLINE</span>
+              <span class="hud-chip surge-chip" id="surge-chip" hidden>⚡ SURGE ORB</span>
               <span class="hud-chip boost-chip" id="boost-badge" hidden></span>
             </div>
           </div>
@@ -76,8 +77,13 @@
       <section class="tab-view" id="tab-hardware">
         <div class="view-head">
           <h2 class="view-title">HARDWARE</h2>
-          <p class="hint mono" id="hardware-count">1 UNIT ONLINE</p>
+          <div class="buy-mode-group" id="buy-mode-group">
+            <button type="button" class="mode-btn active" data-buy="1">1X</button>
+            <button type="button" class="mode-btn" data-buy="10">10X</button>
+            <button type="button" class="mode-btn" data-buy="max">MAX</button>
+          </div>
         </div>
+        <p class="hint mono" id="hardware-count">1 UNIT ONLINE</p>
         <div class="shop" id="shop"></div>
       </section>
 
@@ -117,6 +123,14 @@
         <div class="view-head">
           <h2 class="view-title">SYSTEM</h2>
         </div>
+
+        <section class="panel settings-card">
+          <p class="label">AUDIO</p>
+          <div class="settings-row">
+            <p class="hint">Subtle mechanical clicks and win chimes (offline synth).</p>
+            <button type="button" class="btn-outline sound-toggle" id="sound-toggle">SOUND: ON</button>
+          </div>
+        </section>
 
         <section class="panel settings-card">
           <p class="label">LED ACCENT</p>
@@ -166,6 +180,7 @@
     </nav>
   </div>
 
+  <script src="sfx.js"></script>
   <script src="daily.js"></script>
   <script src="games/wordle.js"></script>
   <script src="games/nerdle.js"></script>
